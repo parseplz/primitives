@@ -55,8 +55,8 @@ impl ContentType {
     pub fn from_accept_header(value: &str) -> Option<ContentType> {
         let mut current_ct: Option<ContentType> = None;
         for svalue in value.split(',') {
-            if let Some(main_type) = svalue.trim().split('/').next() {
-                let content_type: ContentType = ContentType::from(main_type);
+            if let Some(main_type) = svalue.trim().split_once('/') {
+                let content_type: ContentType = ContentType::from(main_type.0);
                 if current_ct.is_none() {
                     current_ct = Some(content_type);
                 } else {
