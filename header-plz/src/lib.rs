@@ -36,3 +36,6 @@ pub use message_head::header_map::OneHeaderMap;
 // MessageHead
 pub use message_head::MessageHead;
 pub use message_head::OneMessageHead;
+
+// errors
+pub use message_head::info_line::one::error::InfoLineError;

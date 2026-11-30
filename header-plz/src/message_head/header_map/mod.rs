@@ -1,7 +1,10 @@
 use crate::version::Version;
 use bytes::{Buf, buf::Chain};
 use one::OneHeader;
-use std::str::{self};
+use std::{
+    io::IoSlice,
+    str::{self},
+};
 use two::Header;
 pub mod one;
 pub mod two;
@@ -471,6 +474,22 @@ impl<'a> Buf for HmapBuf<'a> {
             }
         }
         self.skip_empty();
+    }
+
+    fn chunks_vectored<'b>(&'b self, dst: &mut [IoSlice<'b>]) -> usize {
+        let mut n = self.current_chain.chunks_vectored(dst);
+        for h in self.iter.as_slice() {
+            for part in [h.key_bytes(), h.value_bytes()] {
+                if n == dst.len() {
+                    return n;
+                }
+                if !part.is_empty() {
+                    dst[n] = IoSlice::new(part);
+                    n += 1;
+                }
+            }
+        }
+        n
     }
 }
 
@@ -1466,5 +1485,45 @@ mod tests {
         let one = OneHeaderMap::default();
         let mut chain = one.as_chain();
         chain.advance(chain.remaining() + 1);
+    }
+
+    #[test]
+    fn test_one_header_map_as_chain_chunks_vectored() {
+        let mut one = OneHeaderMap::default();
+        for i in 1..=3 {
+            one.insert(format!("key{i}"), format!("value{i}"));
+        }
+        let chain = one.as_chain();
+        let mut slices = [std::io::IoSlice::new(&[]); 64];
+        let cnt = chain.chunks_vectored(&mut slices);
+        assert_eq!(cnt, 6);
+        let joined: Vec<u8> =
+            slices[..cnt].iter().flat_map(|s| s.iter().copied()).collect();
+        assert_eq!(&joined[..], &one.into_bytes()[..]);
+    }
+
+    #[test]
+    fn test_one_header_map_as_chain_write_vectored_file() -> std::io::Result<()>
+    {
+        use std::io::{IoSlice, Write};
+        let mut one = OneHeaderMap::default();
+        for i in 1..=5 {
+            one.insert(format!("key{i}"), format!("value{i}"));
+        }
+        let path = std::env::temp_dir().join("header_plz_vectored_test.txt");
+        dbg!(&path);
+        let mut f = std::fs::File::create(&path)?;
+        let mut chain = one.as_chain();
+        while chain.has_remaining() {
+            let mut slices = [IoSlice::new(&[]); 64];
+            let cnt = chain.chunks_vectored(&mut slices);
+            let n = f.write_vectored(&slices[..cnt])?;
+            chain.advance(n);
+        }
+        drop(f);
+        let written = std::fs::read(&path)?;
+        std::fs::remove_file(&path)?;
+        assert_eq!(&written[..], &one.into_bytes()[..]);
+        Ok(())
     }
 }

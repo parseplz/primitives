@@ -14,7 +14,7 @@ use crate::{
 mod try_from_bytes;
 
 pub mod header_map;
-pub(crate) mod info_line;
+pub mod info_line;
 
 pub type OneMessageHead<I> = MessageHead<I, OneHeader>;
 

@@ -46,6 +46,14 @@ impl OneHeader {
     pub fn as_chain(&self) -> Chain<&[u8], &[u8]> {
         self.key[..].chain(&self.value[..])
     }
+
+    pub(crate) fn key_bytes(&self) -> &[u8] {
+        &self.key
+    }
+
+    pub(crate) fn value_bytes(&self) -> &[u8] {
+        &self.value
+    }
 }
 
 impl HeaderStr for OneHeader {
