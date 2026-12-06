@@ -59,6 +59,8 @@ checksum = "1b8e56985ec62d17e9c1001dc89c88ecd7dc08e47eba5ec7c29c7b5eeecde967"
 [[package]]
 name = "body-plz"
 version = "0.0.55"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bca60227b6707d4aec6e0ce57e34bb9c3142e906be38b3b9f07fb977f1083b67"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
@@ -69,13 +71,11 @@ dependencies = [
 
 [[package]]
 name = "body-plz"
-version = "0.0.55"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bca60227b6707d4aec6e0ce57e34bb9c3142e906be38b3b9f07fb977f1083b67"
+version = "0.0.56"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
- "header-plz 0.0.50",
+ "header-plz 0.0.51 (registry+https://github.com/rust-lang/crates.io-index)",
  "thiserror",
  "tracing",
 ]
@@ -290,7 +290,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 name = "decompression-plz"
 version = "0.0.32"
 dependencies = [
- "body-plz 0.0.55 (registry+https://github.com/rust-lang/crates.io-index)",
+ "body-plz 0.0.55",
  "brotli",
  "bytes",
  "flate2",
@@ -424,6 +424,20 @@ dependencies = [
  "mime-plz 0.0.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "percent-encoding",
  "rstest 0.29.1",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
+name = "header-plz"
+version = "0.0.51"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "111b9b38c0b1219185eb8fbe3befaf29bcd6c017c55cb5d6a8cc61a19bd39cb3"
+dependencies = [
+ "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "bytes",
+ "mime-plz 0.0.2 (registry+https://github.com/rust-lang/crates.io-index)",
+ "percent-encoding",
  "thiserror",
  "tracing",
 ]
@@ -879,7 +893,7 @@ dependencies = [
 name = "tests-utils"
 version = "0.1.0"
 dependencies = [
- "body-plz 0.0.55 (registry+https://github.com/rust-lang/crates.io-index)",
+ "body-plz 0.0.55",
  "brotli",
  "bytes",
  "decompression-plz",
