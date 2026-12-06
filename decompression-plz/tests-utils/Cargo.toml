@@ -16,4 +16,3 @@ bytes = { workspace = true }
 decompression-plz = { path = ".." }
 
 [lints]
-workspace = true
