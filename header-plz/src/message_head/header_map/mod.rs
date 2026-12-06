@@ -68,8 +68,12 @@ where
     T: Hmap,
 {
     pub fn new() -> Self {
+        Self::with_capacity(16)
+    }
+
+    pub fn with_capacity(capacity: usize) -> Self {
         HMap {
-            entries: Vec::new(),
+            entries: Vec::with_capacity(capacity),
         }
     }
 
@@ -87,7 +91,14 @@ where
         self.entries.extend(to_add);
     }
 
-    pub fn find_position_all<F>(
+    pub fn find_position_all<F>(&self, mut f: F) -> impl Iterator<Item = &T>
+    where
+        F: FnMut(&T) -> bool,
+    {
+        self.entries.iter().filter(move |h| f(h))
+    }
+
+    pub fn find_position_all_mut<F>(
         &'a mut self,
         mut f: F,
     ) -> impl Iterator<Item = &'a mut T> + 'a
@@ -107,6 +118,21 @@ where
     // ---------- Entire header
     // ----- find
     pub fn header_position_all<K>(
+        &self,
+        to_find_hdr: K,
+    ) -> impl Iterator<Item = &T>
+    where
+        T: From<K>,
+    {
+        let to_find: T = to_find_hdr.into();
+        self.find_position_all(move |h| {
+            h.key_as_ref().eq_ignore_ascii_case(to_find.key_as_ref())
+                && h.value_as_ref()
+                    .eq_ignore_ascii_case(to_find.value_as_ref())
+        })
+    }
+
+    pub fn header_position_all_mut<K>(
         &'a mut self,
         to_find_hdr: K,
     ) -> impl Iterator<Item = &'a mut T> + 'a
@@ -114,7 +140,7 @@ where
         T: From<K>,
     {
         let to_find: T = to_find_hdr.into();
-        self.find_position_all(move |h| {
+        self.find_position_all_mut(move |h| {
             h.key_as_ref().eq_ignore_ascii_case(to_find.key_as_ref())
                 && h.value_as_ref()
                     .eq_ignore_ascii_case(to_find.value_as_ref())
@@ -150,7 +176,7 @@ where
         let mut result = false;
         let new = T::from(new);
 
-        for h in self.header_position_all(old) {
+        for h in self.header_position_all_mut(old) {
             result = true;
             h.change_key(new.key_as_ref());
             h.change_value(new.value_as_ref());
@@ -190,7 +216,7 @@ where
         T: From<K>,
     {
         let mut result = false;
-        for entries in self.header_position_all(to_remove) {
+        for entries in self.header_position_all_mut(to_remove) {
             result = true;
             entries.clear()
         }
@@ -217,13 +243,25 @@ where
     // ---------- Key
     // ----- find
     pub fn header_key_position_all<K>(
+        &self,
+        key: K,
+    ) -> impl Iterator<Item = &T>
+    where
+        K: AsRef<[u8]>,
+    {
+        self.find_position_all(move |h| {
+            h.key_as_ref().eq_ignore_ascii_case(key.as_ref())
+        })
+    }
+
+    pub fn header_key_position_all_mut<K>(
         &'a mut self,
         key: K,
     ) -> impl Iterator<Item = &'a mut T> + 'a
     where
         K: AsRef<[u8]> + 'a,
     {
-        self.find_position_all(move |h| {
+        self.find_position_all_mut(move |h| {
             h.key_as_ref().eq_ignore_ascii_case(key.as_ref())
         })
     }
@@ -265,7 +303,7 @@ where
         K: AsRef<[u8]>,
     {
         let mut result = false;
-        for entry in self.header_key_position_all(old_key) {
+        for entry in self.header_key_position_all_mut(old_key) {
             result = true;
             entry.change_key(new_key.as_ref());
         }
@@ -293,7 +331,7 @@ where
         K: AsRef<[u8]>,
     {
         let mut result = false;
-        for entry in self.header_key_position_all(key) {
+        for entry in self.header_key_position_all_mut(key) {
             result = true;
             entry.change_value(value.as_ref());
         }
@@ -318,7 +356,7 @@ where
         K: AsRef<[u8]>,
     {
         let mut result = false;
-        for entry in self.header_key_position_all(key) {
+        for entry in self.header_key_position_all_mut(key) {
             result = true;
             entry.clear();
         }
@@ -390,6 +428,69 @@ where
         self.entries[pos].truncate_value(index);
     }
 
+    /// Returns true if any header whose key matches `key` contains `token`
+    /// (ASCII case-insensitive) in its comma-separated value list.
+    pub fn has_value_token_on_key<K, V>(&self, key: K, token: V) -> bool
+    where
+        K: AsRef<[u8]>,
+        V: AsRef<[u8]>,
+    {
+        let token = token.as_ref().trim_ascii();
+        !token.is_empty()
+            && self
+                .header_key_position_all(key)
+                .any(|h| value_has_token(h.value_as_ref(), token))
+    }
+
+    /// Removes every occurrence of `token` (ASCII case-insensitive) from the
+    /// comma-separated value of every header whose key matches `key`.
+    /// A header left with no tokens is cleared. Returns true if anything was removed.
+    pub fn remove_value_token_on_key_all<K, V>(
+        &mut self,
+        key: K,
+        token: V,
+    ) -> bool
+    where
+        K: AsRef<[u8]>,
+        V: AsRef<[u8]>,
+    {
+        let token = token.as_ref().trim_ascii();
+        if token.is_empty() {
+            return false;
+        }
+
+        let mut found = false;
+        let mut out = Vec::new(); // no allocation until a header actually matches
+
+        for h in self.header_key_position_all_mut(key) {
+            let v = h.value_as_ref();
+            if !value_has_token(v, token) {
+                continue;
+            }
+            found = true;
+
+            out.clear();
+            for t in v.split(|&b| b == b',') {
+                let t = t.trim_ascii();
+                if t.is_empty() || t.eq_ignore_ascii_case(token) {
+                    continue;
+                }
+                if !out.is_empty() {
+                    out.extend_from_slice(b", ");
+                }
+                out.extend_from_slice(t);
+            }
+
+            if out.is_empty() {
+                h.clear();
+            } else {
+                h.change_value(&out);
+            }
+        }
+
+        found
+    }
+
     // ----- Misc
     pub fn len(&self) -> usize {
         self.entries.iter().fold(0, |total, entry| total + entry.len())
@@ -406,6 +507,12 @@ where
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, T> {
         self.into_iter()
     }
+}
+
+fn value_has_token(value: &[u8], token: &[u8]) -> bool {
+    value
+        .split(|&b| b == b',')
+        .any(|t| t.trim_ascii().eq_ignore_ascii_case(token))
 }
 
 impl OneHeaderMap {
@@ -1525,5 +1632,101 @@ mod tests {
         std::fs::remove_file(&path)?;
         assert_eq!(&written[..], &one.into_bytes()[..]);
         Ok(())
+    }
+
+    // Remove token
+    use rstest::rstest;
+
+    const KEY: &str = "expect";
+    const TOKEN: &str = "100-continue";
+
+    fn two_map(entries: &[(&str, &str)]) -> HMap<Header> {
+        let mut map: HMap<Header> = HMap::new();
+        for (k, v) in entries {
+            map.insert(*k, *v);
+        }
+        map
+    }
+
+    fn strip<T: Hmap>(map: &mut HMap<T>) -> bool {
+        map.remove_value_token_on_key_all(KEY, TOKEN)
+    }
+
+    #[rstest]
+    #[case::only_token("100-continue", true, "")]
+    #[case::only_duplicates("100-continue, 100-continue", true, "")]
+    #[case::first("100-continue, gzip", true, "gzip")]
+    #[case::middle("gzip, 100-continue, br", true, "gzip, br")]
+    #[case::last("gzip, 100-continue", true, "gzip")]
+    #[case::case_and_whitespace("gzip ,  100-CONTINUE  ,br", true, "gzip, br")]
+    #[case::duplicates("100-continue, a, 100-continue", true, "a")]
+    #[case::empty_tokens_dropped("a,,100-continue, b", true, "a, b")]
+    #[case::not_present("gzip, br", false, "gzip, br")]
+    #[case::no_partial_match(
+        "100-continued, x-100-continue",
+        false,
+        "100-continued, x-100-continue"
+    )]
+    fn test_remove_token_single_header_two(
+        #[case] input: &str,
+        #[case] removed: bool,
+        #[case] expected: &str,
+    ) {
+        let mut map = two_map(&[(KEY, input)]);
+        assert_eq!(strip(&mut map), removed);
+        assert_eq!(map.entries[0].value_as_ref(), expected.as_bytes());
+        assert_eq!(map.entries[0].is_empty(), removed && expected.is_empty());
+    }
+
+    #[rstest]
+    #[case::last_token(
+        "Host: localhost\r\nExpect: gzip, 100-continue\r\nAccept: */*\r\n",
+        true,
+        "Host: localhost\r\nExpect: gzip\r\nAccept: */*\r\n"
+    )]
+    #[case::only_token_removes_line(
+        "Host: localhost\r\nExpect: 100-continue\r\nAccept: */*\r\n",
+        true,
+        "Host: localhost\r\nAccept: */*\r\n"
+    )]
+    #[case::not_present_unchanged(
+        "Expect: gzip\r\nHost: localhost\r\n",
+        false,
+        "Expect: gzip\r\nHost: localhost\r\n"
+    )]
+    fn test_remove_token_single_header_one(
+        #[case] input: &str,
+        #[case] removed: bool,
+        #[case] expected: &str,
+    ) {
+        let mut map = HMap::from(BytesMut::from(input));
+        assert_eq!(strip(&mut map), removed);
+        assert_eq!(map.into_bytes(), expected);
+    }
+
+    #[rstest]
+    #[case::only_token("100-continue", true)]
+    #[case::first("100-continue, gzip", true)]
+    #[case::middle("gzip, 100-continue, br", true)]
+    #[case::last("gzip, 100-continue", true)]
+    #[case::case_and_whitespace("gzip ,  100-CONTINUE  ,br", true)]
+    #[case::not_present("gzip, br", false)]
+    #[case::no_partial_match("100-continued, x-100-continue", false)]
+    fn test_has_value_token_on_key_two(
+        #[case] input: &str,
+        #[case] expected: bool,
+    ) {
+        let map = two_map(&[(KEY, input)]);
+        assert_eq!(map.has_value_token_on_key(KEY, TOKEN), expected);
+        assert!(!map.has_value_token_on_key(KEY, ""));
+    }
+
+    #[test]
+    fn test_has_value_token_on_key_one_multiple_headers() {
+        let input = "Host: localhost\r\n\
+                     Expect: custom\r\n\
+                     Expect: gzip, 100-CONTINUE\r\n";
+        let map = HMap::from(BytesMut::from(input));
+        assert!(map.has_value_token_on_key(KEY, TOKEN));
     }
 }

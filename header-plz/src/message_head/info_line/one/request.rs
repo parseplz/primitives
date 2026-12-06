@@ -53,6 +53,10 @@ impl InfoLine for RequestLine {
     fn version(&self) -> Option<Version> {
         Version::maybe_parse(&self.version)
     }
+
+    fn is_request(&self) -> bool {
+        true
+    }
 }
 
 impl RequestLine {
@@ -280,5 +284,12 @@ mod tests {
         let err = RequestLine::try_build_infoline(input).unwrap_err();
         let verify = InfoLineError::second_ows(expected);
         assert_eq!(verify, err);
+    }
+
+    #[test]
+    fn test_request_line_is_request() {
+        let buf = BytesMut::from("GET / HTTP/1.1\r\n");
+        let line = RequestLine::try_build_infoline(buf).unwrap();
+        assert!(line.is_request());
     }
 }

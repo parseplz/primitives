@@ -53,6 +53,10 @@ impl InfoLine for ResponseLine {
     fn version(&self) -> Option<Version> {
         Version::maybe_parse(&self.version)
     }
+
+    fn is_request(&self) -> bool {
+        false
+    }
 }
 
 impl ResponseLine {
@@ -221,5 +225,12 @@ mod tests {
         let err = ResponseLine::try_build_infoline(input).unwrap_err();
         let verify = InfoLineError::second_ows(expected);
         assert_eq!(verify, err);
+    }
+
+    #[test]
+    fn test_response_line_is_not_request() {
+        let buf = BytesMut::from("HTTP/1.1 200 OK\r\n");
+        let line = ResponseLine::try_build_infoline(buf).unwrap();
+        assert!(!line.is_request());
     }
 }

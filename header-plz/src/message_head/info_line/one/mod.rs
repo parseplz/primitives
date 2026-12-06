@@ -16,4 +16,6 @@ pub trait InfoLine {
     fn as_chain(&self) -> impl Buf;
 
     fn version(&self) -> Option<Version>;
+
+    fn is_request(&self) -> bool;
 }
