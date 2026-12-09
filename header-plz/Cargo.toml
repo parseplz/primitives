@@ -16,7 +16,7 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 
 [dev-dependencies]
-rstest = "0.29"
+rstest = "0.26"
 
 [lints]
 workspace = true
