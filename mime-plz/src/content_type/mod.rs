@@ -47,24 +47,29 @@ impl ContentType {
      * Steps:
      *      1. Split the accept header by "," and get the single entry.
      *      2. Split the single entry by "/" and get the main type.
-     *      3. Get the content type from the main type by From<&str> trait.
-     *      4. If current_ct is None, set current_ct to the content type.
-     *      5. If the current type is different from the first, return None
+     *      3. Ignore entries whose main type is "*": they accept
+     *         anything and do not constrain the content type.
+     *      4. Get the content type from the main type by From<&str> trait.
+     *      5. If current_ct is None, set current_ct to the content type.
+     *      6. If the current type is different from the first, return None
      */
 
     pub fn from_accept_header(value: &str) -> Option<ContentType> {
         let mut current_ct: Option<ContentType> = None;
         for svalue in value.split(',') {
-            if let Some(main_type) = svalue.trim().split_once('/') {
-                let content_type: ContentType = ContentType::from(main_type.0);
-                if current_ct.is_none() {
-                    current_ct = Some(content_type);
-                } else {
-                    // If the current type is different from the first, return None
-                    if current_ct != Some(content_type) {
-                        return None;
-                    }
-                }
+            let Some((main_type, _)) = svalue.trim().split_once('/') else {
+                continue;
+            };
+            // `*/*` accepts anything, so it does not constrain the type.
+            if main_type == "*" {
+                continue;
+            }
+            let content_type = ContentType::from(main_type);
+            if current_ct.is_none() {
+                current_ct = Some(content_type);
+            } else if current_ct != Some(content_type) {
+                // If the current type is different from the first, return None
+                return None;
             }
         }
 
@@ -142,6 +147,26 @@ mod tests {
     #[test]
     fn test_wildcard_type() {
         let header_value = "*/html, */xml;q=0.9";
+        let result = ContentType::from_accept_header(header_value);
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn test_concrete_type_with_wildcard() {
+        let header_value = "image/avif,image/jxl,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5";
+        let result = ContentType::from_accept_header(header_value);
+        assert_eq!(result, Some(ContentType::Image));
+    }
+
+    #[test]
+    fn test_wildcard_only() {
+        let result = ContentType::from_accept_header("*/*");
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn test_wildcard_does_not_mask_mixed_types() {
+        let header_value = "text/html, image/webp, */*;q=0.5";
         let result = ContentType::from_accept_header(header_value);
         assert_eq!(result, None);
     }
