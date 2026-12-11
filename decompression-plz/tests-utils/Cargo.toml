@@ -4,8 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-header-plz = "0.0.51"
-body-plz = "0.0.56"
+header-plz = "0.0.52"
+body-plz = "0.0.57"
 
 # Compression
 brotli = "8.0.0"
