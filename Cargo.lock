@@ -59,6 +59,8 @@ checksum = "1b8e56985ec62d17e9c1001dc89c88ecd7dc08e47eba5ec7c29c7b5eeecde967"
 [[package]]
 name = "body-plz"
 version = "0.0.56"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cecd126a8ecf6f17f363db72275371142196da5682c331a6c850adb753fd703e"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
@@ -69,13 +71,11 @@ dependencies = [
 
 [[package]]
 name = "body-plz"
-version = "0.0.56"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cecd126a8ecf6f17f363db72275371142196da5682c331a6c850adb753fd703e"
+version = "0.0.57"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
- "header-plz 0.0.51",
+ "header-plz 0.0.52 (registry+https://github.com/rust-lang/crates.io-index)",
  "thiserror",
  "tracing",
 ]
@@ -290,7 +290,7 @@ checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 name = "decompression-plz"
 version = "0.0.33"
 dependencies = [
- "body-plz 0.0.56 (registry+https://github.com/rust-lang/crates.io-index)",
+ "body-plz 0.0.56",
  "brotli",
  "bytes",
  "flate2",
@@ -424,6 +424,20 @@ dependencies = [
  "mime-plz 0.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "percent-encoding",
  "rstest",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
+name = "header-plz"
+version = "0.0.52"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "74fe374c7e962061e5e583ace07b8667609ca2c198608fcb9ec0d54ed09e11e7"
+dependencies = [
+ "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "bytes",
+ "mime-plz 0.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
+ "percent-encoding",
  "thiserror",
  "tracing",
 ]
@@ -850,7 +864,7 @@ dependencies = [
 name = "tests-utils"
 version = "0.1.0"
 dependencies = [
- "body-plz 0.0.56 (registry+https://github.com/rust-lang/crates.io-index)",
+ "body-plz 0.0.56",
  "brotli",
  "bytes",
  "decompression-plz",
