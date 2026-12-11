@@ -62,7 +62,7 @@ version = "0.0.56"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
- "header-plz 0.0.51 (registry+https://github.com/rust-lang/crates.io-index)",
+ "header-plz 0.0.51",
  "thiserror",
  "tracing",
 ]
@@ -75,7 +75,7 @@ checksum = "cecd126a8ecf6f17f363db72275371142196da5682c331a6c850adb753fd703e"
 dependencies = [
  "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "bytes",
- "header-plz 0.0.51 (registry+https://github.com/rust-lang/crates.io-index)",
+ "header-plz 0.0.51",
  "thiserror",
  "tracing",
 ]
@@ -294,7 +294,7 @@ dependencies = [
  "brotli",
  "bytes",
  "flate2",
- "header-plz 0.0.51 (registry+https://github.com/rust-lang/crates.io-index)",
+ "header-plz 0.0.51",
  "rstest",
  "tests-utils",
  "thiserror",
@@ -404,19 +404,6 @@ checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
 [[package]]
 name = "header-plz"
 version = "0.0.51"
-dependencies = [
- "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
- "bytes",
- "mime-plz 0.0.2",
- "percent-encoding",
- "rstest",
- "thiserror",
- "tracing",
-]
-
-[[package]]
-name = "header-plz"
-version = "0.0.51"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "111b9b38c0b1219185eb8fbe3befaf29bcd6c017c55cb5d6a8cc61a19bd39cb3"
 dependencies = [
@@ -424,6 +411,19 @@ dependencies = [
  "bytes",
  "mime-plz 0.0.2",
  "percent-encoding",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
+name = "header-plz"
+version = "0.0.52"
+dependencies = [
+ "buffer-plz 0.0.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "bytes",
+ "mime-plz 0.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
+ "percent-encoding",
+ "rstest",
  "thiserror",
  "tracing",
 ]
@@ -522,6 +522,17 @@ name = "mime-plz"
 version = "0.0.3"
 dependencies = [
  "criterion",
+ "lazy_static",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mime-plz"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce9ee619d4c8563beda886ba83978f309a87be7f27b58e174f9eb13aaff4cc1e"
+dependencies = [
  "lazy_static",
  "serde",
  "serde_json",
@@ -844,7 +855,7 @@ dependencies = [
  "bytes",
  "decompression-plz",
  "flate2",
- "header-plz 0.0.51 (registry+https://github.com/rust-lang/crates.io-index)",
+ "header-plz 0.0.51",
  "zstd",
 ]
 

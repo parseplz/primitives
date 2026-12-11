@@ -1,6 +1,6 @@
 [package]
 name = "header-plz"
-version = "0.0.51"
+version = "0.0.52"
 authors = ["darkseid", "sytten <emile@caido.io>"]
 description = "Header for the ParsePlz ecosystem"
 repository = "https://github.com/parseplz/primitives"
@@ -10,7 +10,7 @@ edition = "2024"
 [dependencies]
 buffer-plz = "0.0.4"
 bytes = { workspace = true }
-mime-plz = "0.0.2"
+mime-plz = "0.0.3"
 percent-encoding = "2.3.2"
 thiserror = { workspace = true }
 tracing = { workspace = true }
