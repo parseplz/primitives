@@ -27,6 +27,8 @@ pub trait Hmap {
     fn len(&self) -> usize;
 
     fn truncate_value(&mut self, pos: usize);
+
+    fn is_empty(&self) -> bool;
 }
 
 pub trait HeaderStr {
@@ -684,12 +686,12 @@ impl<'a, T> IntoIterator for &'a mut HMap<T> {
     }
 }
 
-impl<T> IntoIterator for HMap<T> {
+impl<T: Hmap> IntoIterator for HMap<T> {
     type Item = T;
-    type IntoIter = std::vec::IntoIter<T>;
+    type IntoIter = std::iter::Filter<std::vec::IntoIter<T>, fn(&T) -> bool>;
 
     fn into_iter(self) -> Self::IntoIter {
-        self.entries.into_iter()
+        self.entries.into_iter().filter(|h| !h.is_empty())
     }
 }
 
@@ -1728,5 +1730,39 @@ mod tests {
                      Expect: gzip, 100-CONTINUE\r\n";
         let map = HMap::from(BytesMut::from(input));
         assert!(map.has_value_token_on_key(KEY, TOKEN));
+    }
+
+    #[test]
+    fn test_into_iter_skips_removed_one() {
+        let mut map = OneHeaderMap::default();
+        map.insert("Content-Type", "application/json");
+        map.insert("Content-Encoding", "gzip");
+        map.insert("Content-Length", "42");
+
+        assert!(map.remove_header_on_key("Content-Encoding"));
+
+        let keys: Vec<Vec<u8>> =
+            map.into_iter().map(|h| h.key_as_ref().to_vec()).collect();
+        assert_eq!(
+            keys,
+            vec![b"Content-Type".to_vec(), b"Content-Length".to_vec()]
+        );
+    }
+
+    #[test]
+    fn test_into_iter_skips_removed_two() {
+        let mut map = HeaderMap::default();
+        map.insert("content-type", "application/json");
+        map.insert("content-encoding", "br");
+        map.insert("content-length", "42");
+
+        assert!(map.remove_header_on_key("content-encoding"));
+
+        let keys: Vec<Vec<u8>> =
+            map.into_iter().map(|h| h.key_as_ref().to_vec()).collect();
+        assert_eq!(
+            keys,
+            vec![b"content-type".to_vec(), b"content-length".to_vec()]
+        );
     }
 }

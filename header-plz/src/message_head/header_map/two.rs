@@ -23,10 +23,6 @@ impl Header {
         }
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.key.is_empty() && self.value.is_empty() && self.is_removed
-    }
-
     pub fn into_inner(self) -> (Bytes, Bytes) {
         (self.key, self.value)
     }
@@ -85,6 +81,10 @@ impl Hmap for Header {
 
     fn truncate_value(&mut self, pos: usize) {
         self.value.truncate(pos)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.key.is_empty() && self.value.is_empty() && self.is_removed
     }
 }
 

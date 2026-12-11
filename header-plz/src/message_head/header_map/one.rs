@@ -31,10 +31,6 @@ impl OneHeader {
         self.key.len() + self.value.len()
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.key.is_empty() && self.value.is_empty()
-    }
-
     pub fn key_len(&self) -> usize {
         self.key.len()
     }
@@ -209,6 +205,10 @@ impl Hmap for OneHeader {
     fn truncate_value(&mut self, pos: usize) {
         self.value.truncate(pos);
         self.value.extend_from_slice(CRLF);
+    }
+
+    fn is_empty(&self) -> bool {
+        self.key.is_empty() && self.value.is_empty()
     }
 }
 
